@@ -1,17 +1,24 @@
 name: Pointback
 
+# Kept narrow because a private repository pays for these minutes: pushes to
+# main and pull requests, not for text-only changes, and only the latest one.
 on:
   push:
-    paths: ['pointback/**', '.github/workflows/pointback.yml']
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
   pull_request:
-    paths: ['pointback/**', '.github/workflows/pointback.yml']
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 defaults:
   run:
-    working-directory: pointback
     shell: bash
 
 jobs:
@@ -71,7 +78,7 @@ jobs:
       - name: Package (macOS)
         if: runner.os == 'macOS'
         run: |
-          ../pointback/packaging/macos/bundle.sh
+          packaging/macos/bundle.sh
           mkdir -p dist
           app=$(find . -maxdepth 4 -type d -name Pointback.app | head -1)
           ditto -c -k --keepParent "$app" dist/Pointback-macos.zip
@@ -87,6 +94,6 @@ jobs:
         with:
           name: pointback-${{ matrix.os }}
           path: |
-            pointback/dist/
-            pointback/selftest-out/
+            dist/
+            selftest-out/
           if-no-files-found: ignore
